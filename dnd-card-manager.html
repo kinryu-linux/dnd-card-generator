@@ -1862,7 +1862,7 @@ function renderTable() {
   const pages = Math.ceil(count / 4);
   document.getElementById('count-label').textContent = `${count} card${count !== 1 ? 's' : ''} · ${pages} page${pages !== 1 ? 's' : ''}`;
 
-  const selCount = [...selectedIds].filter(id => ALL_DATA.find(d => d.name === id)).length;
+  const selCount = [...selectedIds].filter(id => ALL_DATA.find(d => (d.type + '|' + d.name) === id)).length;
   document.getElementById('selected-label').textContent = selCount > 0 ? `${selCount} selected` : '';
 
   // Update sort arrows
@@ -1881,7 +1881,7 @@ function renderTable() {
     const typeClass = d.type === 'spell' ? 'type-spell' : (isMagic ? 'type-magic' : 'type-item');
     const levelCell = d.type === 'spell' ? levelLabel(d.level) : (d.category || '—');
     const schoolCell = d.type === 'spell' ? (d.school || '—') : (d.rarity || '—');
-    const id = d.name; // use name as unique id (names are unique in this dataset)
+    const id = d.type + '|' + d.name; // type-prefixed to avoid collisions between spells and items
     const isSelected = selectedIds.has(id);
 
     const tr = document.createElement('tr');
@@ -1926,19 +1926,19 @@ function renderTable() {
   });
 
   // Header checkbox state
-  const allChecked = sorted.length > 0 && sorted.every(d => selectedIds.has(d.name));
+  const allChecked = sorted.length > 0 && sorted.every(d => selectedIds.has(d.type + '|' + d.name));
   document.getElementById('check-all').checked = allChecked;
-  document.getElementById('check-all').indeterminate = !allChecked && sorted.some(d => selectedIds.has(d.name));
+  document.getElementById('check-all').indeterminate = !allChecked && sorted.some(d => selectedIds.has(d.type + '|' + d.name));
 }
 
 function randomSelect(filterFn) {
   const pool = ALL_DATA.filter(filterFn);
   if (!pool.length) { alert('No matching cards found.'); return; }
   const pick = pool[Math.floor(Math.random() * pool.length)];
-  selectedIds.add(pick.name);
+  selectedIds.add(pick.type + '|' + pick.name);
   renderTable();
   // Scroll to the picked row
-  const row = document.querySelector(`tr[data-id="${CSS.escape(pick.name)}"]`);
+  const row = document.querySelector(`tr[data-id="${CSS.escape(pick.type + '|' + pick.name)}"]`);
   if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
@@ -1960,9 +1960,9 @@ function updateSelectionLabel() {
   document.getElementById('selected-label').textContent = count > 0 ? `${count} selected` : '';
   // Update header checkbox
   const filtered = getFiltered();
-  const allChecked = filtered.length > 0 && filtered.every(d => selectedIds.has(d.name));
+  const allChecked = filtered.length > 0 && filtered.every(d => selectedIds.has(d.type + '|' + d.name));
   document.getElementById('check-all').checked = allChecked;
-  document.getElementById('check-all').indeterminate = !allChecked && filtered.some(d => selectedIds.has(d.name));
+  document.getElementById('check-all').indeterminate = !allChecked && filtered.some(d => selectedIds.has(d.type + '|' + d.name));
 }
 
 // ================================================================
@@ -2028,7 +2028,7 @@ function hidePreview() {
 //  PRINT
 // ================================================================
 function buildPrintPages() {
-  const cards = ALL_DATA.filter(d => selectedIds.has(d.name));
+  const cards = ALL_DATA.filter(d => selectedIds.has(d.type + '|' + d.name));
   if (cards.length === 0) { alert('No cards selected. Check some rows first.'); return; }
 
   const out = document.getElementById('print-output');
@@ -2133,8 +2133,8 @@ function wireFilters() {
   // Header checkbox
   document.getElementById('check-all').addEventListener('change', (e) => {
     const filtered = getFiltered();
-    if (e.target.checked) filtered.forEach(d => selectedIds.add(d.name));
-    else                   filtered.forEach(d => selectedIds.delete(d.name));
+    if (e.target.checked) filtered.forEach(d => selectedIds.add(d.type + '|' + d.name));
+    else                   filtered.forEach(d => selectedIds.delete(d.type + '|' + d.name));
     renderTable();
   });
 
@@ -2143,7 +2143,7 @@ function wireFilters() {
 
   // Select / deselect buttons
   document.getElementById('btn-select-all').addEventListener('click', () => {
-    getFiltered().forEach(d => selectedIds.add(d.name));
+    getFiltered().forEach(d => selectedIds.add(d.type + '|' + d.name));
     renderTable();
   });
   document.getElementById('btn-deselect-all').addEventListener('click', () => {
@@ -2423,7 +2423,7 @@ function deleteModalCard() {
   if (!confirm(`Delete "${editingCard.name}"? This cannot be undone.`)) return;
   const idx = ALL_DATA.indexOf(editingCard);
   if (idx !== -1) ALL_DATA.splice(idx, 1);
-  selectedIds.delete(editingCard.name);
+  selectedIds.delete(editingCard.type + '|' + editingCard.name);
   const spells = ALL_DATA.filter(d => d.type === 'spell');
   const items  = ALL_DATA.filter(d => d.type === 'item' && !d.rarity);
   const magic  = ALL_DATA.filter(d => d.type === 'item' && d.rarity);
