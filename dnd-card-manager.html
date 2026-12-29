@@ -1057,6 +1057,7 @@ td input[type="checkbox"] {
     </div><!-- /modal-body -->
     <div id="modal-footer">
       <button class="btn danger" id="modal-delete" style="display:none;margin-right:auto">🗑 Delete Card</button>
+      <button class="btn" id="modal-duplicate" style="display:none">⧉ Duplicate</button>
       <button class="btn" id="modal-cancel">Cancel</button>
       <button class="btn success" id="modal-save">Save Card</button>
     </div>
@@ -2227,6 +2228,7 @@ function openModal(card) {
 
   document.getElementById('modal-title-text').textContent = isEdit ? 'Edit Card' : 'New Card';
   document.getElementById('modal-delete').style.display = isEdit ? '' : 'none';
+  document.getElementById('modal-duplicate').style.display = isEdit ? '' : 'none';
   document.getElementById('modal-overlay').classList.add('open');
 
   // Reset sub-entries
@@ -2418,6 +2420,21 @@ function saveModalCard() {
   renderTable();
 }
 
+function duplicateModalCard() {
+  if (!editingCard) return;
+  const copy = JSON.parse(JSON.stringify(editingCard));
+  copy.name = copy.name + ' (copy)';
+  ALL_DATA.push(copy);
+  const spells = ALL_DATA.filter(d => d.type === 'spell');
+  const items  = ALL_DATA.filter(d => d.type === 'item' && !d.rarity);
+  const magic  = ALL_DATA.filter(d => d.type === 'item' && d.rarity);
+  saveToStorage(spells, items, magic);
+  closeModal();
+  renderTable();
+  // Open the copy for editing immediately
+  openModal(copy);
+}
+
 function deleteModalCard() {
   if (!editingCard) return;
   if (!confirm(`Delete "${editingCard.name}"? This cannot be undone.`)) return;
@@ -2440,6 +2457,7 @@ function wireModal() {
   });
   document.getElementById('modal-save').addEventListener('click', saveModalCard);
   document.getElementById('modal-delete').addEventListener('click', deleteModalCard);
+  document.getElementById('modal-duplicate').addEventListener('click', duplicateModalCard);
   document.getElementById('btn-new-card').addEventListener('click', () => openModal(null));
 
   // Type tabs
