@@ -744,6 +744,7 @@ td input[type="checkbox"] {
   <div class="sep"></div>
   <button class="btn" id="btn-select-all">Select All Filtered</button>
   <button class="btn" id="btn-deselect-all">Deselect All</button>
+  <button class="btn" id="btn-show-selected">Show Selected</button>
   <span id="selected-label"></span>
   <div class="sep"></div>
   <button class="btn success" id="btn-print">🖨 Print Selected</button>
@@ -1206,6 +1207,7 @@ let selectedIds = new Set();
 let sortKey = 'name', sortAsc = true;
 let activeWeapon = 'all', activeLevels = new Set(['all']), activeClasses = new Set(['all']);
 let hideSpells = false;
+let showSelectedOnly = false;
 
 // ================================================================
 //  INDEXEDDB STORAGE
@@ -1802,6 +1804,8 @@ function getFiltered() {
       if (!d.classes || !d.classes.some(c => activeClasses.has(c))) return false;
     }
 
+    if (showSelectedOnly && !selectedIds.has(d.type + '|' + d.name)) return false;
+
     if (search) {
       const haystack = [
         d.name, d.school, d.category, d.rarity, d.source,
@@ -2149,6 +2153,14 @@ function wireFilters() {
   });
   document.getElementById('btn-deselect-all').addEventListener('click', () => {
     selectedIds.clear();
+    showSelectedOnly = false;
+    document.getElementById('btn-show-selected').classList.remove('primary');
+    renderTable();
+  });
+
+  document.getElementById('btn-show-selected').addEventListener('click', () => {
+    showSelectedOnly = !showSelectedOnly;
+    document.getElementById('btn-show-selected').classList.toggle('primary', showSelectedOnly);
     renderTable();
   });
 
