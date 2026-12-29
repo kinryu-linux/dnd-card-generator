@@ -1018,6 +1018,20 @@ td input[type="checkbox"] {
             </div>
           </div>
           <div class="form-row">
+            <label>Damage Modifier</label>
+            <select id="f-damage-mod">
+              <option value="">Auto (from properties)</option>
+              <option value="STR">STR</option>
+              <option value="DEX">DEX</option>
+              <option value="STR / DEX">STR / DEX (Finesse)</option>
+              <option value="CON">CON</option>
+              <option value="INT">INT</option>
+              <option value="WIS">WIS</option>
+              <option value="CHA">CHA</option>
+              <option value="none">None (no modifier shown)</option>
+            </select>
+          </div>
+          <div class="form-row">
             <label>Armour Class (for armour/shields)</label>
             <input type="text" id="f-ac" placeholder="14 + DEX modifier (max +2)">
           </div>
@@ -1132,7 +1146,7 @@ function renderCard(c) {
     ? c.ac
       ? `<div class="damage-bar ac-bar"><span class="dmg-type">ARMOUR CLASS</span><span class="dmg-dice">${esc(formatAC(c.ac))}</span></div>`
       : c.damage && c.damage !== '—'
-        ? `<div class="damage-bar"><span class="dmg-type">${esc(c.damageType)}</span><span class="dmg-dice">${esc(c.damage)}</span><span class="dmg-ability">+ ${damageAbility(c)}</span></div>`
+        ? (() => { const mod = c.damageModifier || damageAbility(c); return `<div class="damage-bar"><span class="dmg-type">${esc(c.damageType)}</span><span class="dmg-dice">${esc(c.damage)}</span>${mod !== 'none' ? `<span class="dmg-ability">+ ${mod}</span>` : ''}</div>`; })()
         : ''
     : '';
 
@@ -2271,6 +2285,7 @@ function openModal(card) {
       document.getElementById('f-source').value           = card.source || '';
       document.getElementById('f-damage').value           = card.damage || '';
       document.getElementById('f-damagetype').value       = card.damageType || '';
+      document.getElementById('f-damage-mod').value       = card.damageModifier || '';
       document.getElementById('f-ac').value               = card.ac || '';
       document.getElementById('f-properties').value       = (card.properties || []).join(', ');
       document.getElementById('f-consumable').checked     = !!card.consumable;
@@ -2283,7 +2298,7 @@ function openModal(card) {
     setModalType('spell');
     ['f-name','f-casttime','f-range','f-duration','f-components','f-classes','f-spell-source',
      'f-description','f-higher','f-category','f-cost','f-weight','f-source',
-     'f-damage','f-damagetype','f-ac','f-properties','f-item-description',
+     'f-damage','f-damagetype','f-damage-mod','f-ac','f-properties','f-item-description',
      'f-mastery-prop','f-mastery-text'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
@@ -2379,6 +2394,8 @@ function buildCardFromForm() {
     if (damage) card.damage = damage;
     const dt = document.getElementById('f-damagetype').value.trim();
     if (dt) card.damageType = dt;
+    const dm = document.getElementById('f-damage-mod').value;
+    if (dm) card.damageModifier = dm; else delete card.damageModifier;
     const ac = document.getElementById('f-ac').value.trim();
     if (ac) card.ac = ac;
     if (propsRaw) card.properties = propsRaw.split(',').map(s => s.trim()).filter(Boolean);
